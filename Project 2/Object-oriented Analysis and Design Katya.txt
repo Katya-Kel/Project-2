@@ -1,0 +1,152 @@
+﻿Object-oriented Analysis and Design
+
+
+
+
+Problem:
+The Commodore of the Coconut Grove Sailing Club needs a simple program to track the costs
+associated with the various sailing boats and coach (power) boats that the club owns.
+The club may not spend more on a boat than it cost to buy.
+This program keeps track of the club's boats and follows that rule.
+
+
+   ◦ Analysis
+       ▪ Domain
+           • Entities in the problem domain
+               ◦ Boat: a sailing boat or a power (coach) boat that the club owns
+               ◦ Boat type: sailing or power
+               ◦ Fleet: all of the boats the club owns
+               ◦ Club: owns the fleet and follows the Commodore's spending rule
+           • Actors
+               ◦ Commodore/User: the person who uses the program
+       ▪ Function points
+           • Things done by actors
+               ◦ User chooses a menu option
+               ◦ User prints the boat inventory
+               ◦ User adds a boat by typing one line of CSV data
+               ◦ User removes a boat by name
+               ◦ User asks to spend money on a boat
+               ◦ User exits the program
+           • Things done by non-actors
+               ◦ Load the fleet from the CSV file in the first run
+               ◦ Load the fleet from FleetData.db in the later runs
+               ◦ Save the fleet to FleetData.db when the program exits
+               ◦ Find a boat by name, ignoring case
+               ◦ Check the spending rule: total spent may not be more than the purchase price
+               ◦ Add up the totals for the report
+               ◦ Show messages: welcome, invalid option, boat not found, expense approved or denied, exit
+       ▪ Scenarios
+           • First run with the CSV file
+               ◦ The program loads the boats from the CSV file and shows the welcome message
+               ◦ The menu appears
+           • Bad menu option
+               ◦ The user types W and the program says "Invalid menu option, try again"
+           • Print
+               ◦ The user types P and the program lists every boat, then the totals
+           • Add
+               ◦ The user types A, then a line like SAILING,Finesse,1974,Tartan,34,9200.50
+               ◦ A new boat is made from that line and added to the fleet
+           • Remove
+               ◦ The user types R and a boat name in any case, and the boat is removed
+               ◦ If the name is not in the fleet, the program says "Cannot find boat"
+           • Expense approved
+               ◦ The user types E, a boat name, and an amount that fits under the purchase price
+               ◦ The boat adds it to its expenses and the program says the expense is authorized
+           • Expense denied
+               ◦ The amount is more than what is left to spend on that boat
+               ◦ Nothing changes and the program says how much is left
+           • Expense for a boat that is not in the fleet
+               ◦ The program says "Cannot find boat"
+           • Exit
+               ◦ The user types X, the fleet is saved to FleetData.db, and the exit message is shown
+           • Later run (no command line parameter)
+               ◦ The fleet is loaded from FleetData.db, with all the expenses from last time
+           • Check: every entity and function point above is used in at least one scenario
+   ◦ Design
+       ▪ Classes and objects
+           • Domain entities correspond to classes
+               ◦ Boat becomes the class Boat
+               ◦ Boat type becomes the enum BoatType it has only two values
+               ◦ Fleet becomes an ArrayList of Boat, so it needs no class of its own
+               ◦ Club and Commodore are not classes.(the program is for the club, and the Commodore is the user)
+           • Things that appear in the scenarios correspond to objects
+               ◦ Each boat in the fleet is one Boat object
+               ◦ The fleet is one ArrayList object
+               ◦ The keyboard is one Scanner object
+           • One more class is needed: FleetManagement, the main class
+               ◦ It has the menu, the keyboard and all of the file handling, because only the main class may have the Scanner
+       ▪ Data of objects and classes
+           • Object with per item or class with shared data
+               ◦ Object data in Boat: type, name, year, makeModel, length, purchasePrice, expenses with each boat having its own
+               ◦ Class data in Boat: serialVersionUID, CSV_SEPARATOR and the six CSV position constants
+               ◦ Class data in FleetManagement: keyboard, DB_FILE and the five menu constants
+           • Data types
+               ◦ type is BoatType
+               ◦ name and makeModel are String
+               ◦ year is short
+               ◦ length is byte with it never being more than 100
+               ◦ purchasePrice and expenses are double
+               ◦ keyboard is Scanner
+               ◦ constants are String, int or long
+           • Final or not
+               ◦ Final: all of the class data like the constants and the keyboard
+               ◦ Final: type, name, year, makeModel, length and purchasePrice no change after boat is made
+               ◦ Not final: expenses because it goes up when money is spent
+           • Public
+               ◦ None of the data is public; every field and constant is private
+           • Accessed
+               ◦ name, purchasePrice and expenses can be read by other classes
+               ◦ The amount left is worked out from purchasePrice and expenses
+               ◦ type, year, makeModel and length are only shown in the report
+           • Mutated
+               ◦ Only expenses can change, and only when the spending rule allows it
+               ◦ Nothing else changes after the boat is made, so there are no setters
+       ▪ Methods of objects and classes
+           • Function points correspond to methods
+               ◦ Choose a menu option: runMenu
+               ◦ Print the inventory and the totals: printFleet
+               ◦ Add a boat: addBoat
+               ◦ Remove a boat: removeBoat
+               ◦ Spend money on a boat: spendOnBoat
+               ◦ Exit: the menu loop in runMenu ends, then saveToDb runs
+               ◦ Load from CSV: loadFromCsv
+               ◦ Load from DB: loadFromDb
+               ◦ Save to DB: saveToDb
+               ◦ Find a boat by name: findBoat
+               ◦ Check the spending rule: spend in Boat
+               ◦ Work out what is left to spend: getAmountLeft in Boat
+               ◦ Make one report line: toString in Boat
+           • Input and display methods are common
+               ◦ Input is only in the main class: runMenu, addBoat, removeBoat, spendOnBoat
+               ◦ Display is in printFleet, runMenu and the toString method of Boat
+               ◦ Boat never reads from the keyboard
+           • For objects (Boat)
+               ◦ Constructors
+                   ▪ Boat(String csvLine) splits the line and sets the fields
+                   ▪ Default value: expenses start at 0
+                   ▪ There is no other constructor, because a boat is always made from a CSV line
+               ◦ toString
+                   ▪ Gives one line of the fleet report
+               ◦ Accessors and mutators from data
+                   ▪ Accessors: getName, getPurchasePrice, getExpenses, getAmountLeft
+                   ▪ Mutator: spend
+               ◦ Public and private methods
+                   ▪ Every Boat method is public, because the main class uses them
+                   ▪ In the main class, main is public and every other method is a private helper
+   ◦ Iterate Analysis and Design, as project evolves
+       ▪ The fleet stays as an ArrayList in the main class; a separate Fleet class added nothing
+       ▪ The spending rule is in Boat, because it only needs the boat's own data
+       ▪ year is a short and length is a byte, because they are small numbers
+       ▪ Constants were added for the file name, the menu letters and the CSV separator and positions
+   ◦ Overall control
+       ▪ Use imperative techniques
+           • Sequence: main shows the welcome message, loads the fleet, runs the menu, saves the fleet, shows the exit message
+           • Selection: if and else-if choose the menu action; an if checks for a command line parameter
+           • Loops: a while loop runs the menu; for-each loops go through the fleet; a while loop reads the CSV lines
+       ▪ Files
+           • FleetData.csv is a text file read with a BufferedReader on the first run
+           • FleetData.db holds the whole ArrayList, written in one go on exit and read in one go on later runs
+           • Every file is closed after use
+       ▪ IntelliJ run configurations
+           • First run: program argument FleetData.csv
+           • Normal run: no program arguments
